@@ -4,7 +4,6 @@ protocol LogViewDelegate: AnyObject {
     func logView(_ v: LogViewController, showConflict id: Int)
     func logView(_ v: LogViewController, filterChanged filter: LogFilter)
     func logViewReadToEnd(_ v: LogViewController)
-    func logViewWantsFocusBack(_ v: LogViewController)
 }
 
 /// The event log: a filter bar, the lines grouped by day, and a footer.
@@ -577,19 +576,11 @@ final class LogViewController: NSObject, NSTableViewDataSource, NSTableViewDeleg
         applyFilter(keepPosition: false)
     }
 
-    /// Return keeps the search and hands the keyboard back to the game; Esc clears it, a second Esc hands back.
+    /// Esc clears the search.
     func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
-        if selector == #selector(NSResponder.insertNewline(_:)) {
-            delegate?.logViewWantsFocusBack(self)
-            return true
-        }
-        if selector == #selector(NSResponder.cancelOperation(_:)) {
-            if searchField.stringValue.isEmpty {
-                delegate?.logViewWantsFocusBack(self)
-            } else {
-                searchField.stringValue = ""
-                searchChanged()
-            }
+        if selector == #selector(NSResponder.cancelOperation(_:)), !searchField.stringValue.isEmpty {
+            searchField.stringValue = ""
+            searchChanged()
             return true
         }
         return false
@@ -641,11 +632,9 @@ final class LayoutView: NSView {
     }
 }
 
-/// A table that never takes the keyboard from the game: clicks, scrolling and the context menu work without it.
+/// The log's table: reports which row the pointer is over (for the footer).
 final class FocusFreeTableView: NSTableView {
     var onHover: ((Int) -> Void)?
-    override var needsPanelToBecomeKey: Bool { false }
-    override var acceptsFirstResponder: Bool { false }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     override func updateTrackingAreas() {

@@ -29,8 +29,6 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, LogV
     private var contactKinds: [Int: String] = [:]
     private var campaignKey: String?
     private var campaign = CampaignState()
-    /// The panel was hidden because another app came in front of the game (it comes back with the game).
-    private var hiddenForGame = false
 
     init(arguments: [String]) {
         self.arguments = arguments
@@ -65,13 +63,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, LogV
         watcher.start()
         refreshIcon()
         applyHotKey()
-        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(appActivated(_:)),
-                                                          name: NSWorkspace.didActivateApplicationNotification, object: nil)
+        // The window opens only when asked: from the menu, ⌃⌥L, or --open-panel.
         if let i = arguments.firstIndex(of: "--open-panel") {
             let tab = i + 1 < arguments.count && arguments[i + 1] == "zones" ? "zones" : "log"
             showPanel(tab: tab)
-        } else if settings.panelOpen {
-            showPanel()
         }
 
         if arguments.contains("--demo") {
@@ -224,15 +219,9 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, LogV
                          current: settings.filter) { [unowned self] v in self.settings.filter = v })
         m.addItem(toggle("Quote the game's log line", settings.includeGameLog) { [unowned self] in self.settings.includeGameLog.toggle() })
         m.addItem(.separator())
-        m.addItem(disabled("Event log and zone panel"))
-        m.addItem(toggle("\u{2303}\u{2325}L shows and hides it", settings.hotkeyEnabled) { [unowned self] in
+        m.addItem(toggle("\u{2303}\u{2325}L opens the event log window", settings.hotkeyEnabled) { [unowned self] in
             self.settings.hotkeyEnabled.toggle()
             self.applyHotKey()
-        })
-        m.addItem(toggle("Hide it when the game isn't in front", settings.followGame) { [unowned self] in self.settings.followGame.toggle() })
-        m.addItem(choice("Opacity", [("100%", 1.0), ("90%", 0.9), ("80%", 0.8), ("70%", 0.7)], current: settings.panelOpacity) { [unowned self] v in
-            self.settings.panelOpacity = v
-            self.panel?.alphaValue = CGFloat(v)
         })
         if !settings.learnedTypes.isEmpty {
             m.addItem(.separator())
@@ -411,10 +400,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, LogV
     private func makePanel() -> CompanionPanel {
         if let panel { return panel }
         let p = CompanionPanel()
-        p.alphaValue = CGFloat(settings.panelOpacity)
         p.log.delegate = self
         p.log.setFilter(settings.logFilter)
-        p.places.onFocusBack = { GameApp.activate() }
         p.onClose = { [weak self] in
             guard let self else { return }
             self.settings.panelOpen = false
@@ -436,15 +423,21 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, LogV
         let p = makePanel()
         if let tab { p.show(tab: tab); settings.panelTab = tab }
         let wasVisible = p.isVisible
-        p.orderFrontRegardless()
-        hiddenForGame = false
+        NSApp.activate(ignoringOtherApps: true)
+        p.makeKeyAndOrderFront(nil)
         settings.panelOpen = true
         settings.save(to: defaults)
         if !wasVisible { p.log.panelOpened(marker: campaign.marker ?? ReadMarker()) }
     }
 
+    /// ⌃⌥L: open the window, or close it and go back to the game.
     private func togglePanel() {
-        if let p = panel, p.isVisible { p.close() } else { showPanel() }
+        if let p = panel, p.isVisible, p.isKeyWindow {
+            p.close()
+            GameApp.activate()
+        } else {
+            showPanel()
+        }
     }
 
     private func applyHotKey() {
@@ -452,21 +445,6 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, LogV
         hotKey = nil
         if settings.hotkeyEnabled {
             hotKey = HotKey { [weak self] in self?.togglePanel() }
-        }
-    }
-
-    /// Hide with the game: another app in front hides the panel; the game coming back brings it back.
-    @objc private func appActivated(_ note: Notification) {
-        guard settings.followGame, let p = panel, settings.panelOpen,
-              let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else { return }
-        if GameApp.isGame(app) {
-            if hiddenForGame {
-                p.orderFrontRegardless()
-                hiddenForGame = false
-            }
-        } else if app.processIdentifier != ProcessInfo.processInfo.processIdentifier, GameApp.running() != nil, p.isVisible {
-            p.orderOut(nil)
-            hiddenForGame = true
         }
     }
 
@@ -541,10 +519,6 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, LogV
 
     func logViewReadToEnd(_ v: LogViewController) {
         markRead()
-    }
-
-    func logViewWantsFocusBack(_ v: LogViewController) {
-        GameApp.activate()
     }
 
     @objc private func openWiki() {

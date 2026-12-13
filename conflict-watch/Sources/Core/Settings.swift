@@ -60,9 +60,9 @@ struct Settings: Codable, Equatable {
     // The companion panel (event log and zone details).
     /// What the log shows (the search text isn't saved).
     var logFilter = LogFilter()
-    /// ⌃⌥L shows and hides the panel.
+    /// ⌃⌥L opens the window (and, when it's in front, closes it and goes back to the game).
     var hotkeyEnabled = true
-    /// Hide the panel while another app is in front of the game, and bring it back with the game.
+    /// Unused since 0.2.1 (the window no longer floats over the game); kept so older preferences still load.
     var followGame = true
     var panelOpacity: Double = 1
     var panelTab = "log"

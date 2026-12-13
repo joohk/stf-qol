@@ -5,7 +5,6 @@ import AppKit
 /// conflicts, and the rumors and contacts you know there.
 final class PlacesViewController: NSObject, NSSearchFieldDelegate {
     let view = NSView()
-    var onFocusBack: (() -> Void)?
 
     private var formatter: PlaceFormatter?
     private var names = Names()
@@ -115,10 +114,11 @@ final class PlacesViewController: NSObject, NSSearchFieldDelegate {
 
     @objc private func searched() { reload() }
 
+    /// Esc clears the search.
     func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
-        if selector == #selector(NSResponder.insertNewline(_:)) { onFocusBack?(); return true }
-        if selector == #selector(NSResponder.cancelOperation(_:)) {
-            if searchField.stringValue.isEmpty { onFocusBack?() } else { searchField.stringValue = ""; reload() }
+        if selector == #selector(NSResponder.cancelOperation(_:)), !searchField.stringValue.isEmpty {
+            searchField.stringValue = ""
+            reload()
             return true
         }
         return false

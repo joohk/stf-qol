@@ -1,9 +1,8 @@
 import AppKit
 
-/// The companion window: the event log and zone details, in one panel that floats just above the full-screen game
-/// (the game's window sits at the status-bar level, 25; this is 26, under the toasts and menus). It never activates
-/// the app and only takes the keyboard when a search field is clicked; Return or Esc hands it back to the game.
-final class CompanionPanel: NSPanel, NSWindowDelegate {
+/// The companion window: the event log and zone details. An ordinary window: it opens only when asked (menu or
+/// ⌃⌥L), lives in its own place like any other app's window, and never sits over the game.
+final class CompanionPanel: NSWindow, NSWindowDelegate {
     let log = LogViewController()
     let places = PlacesViewController()
     var onClose: (() -> Void)?
@@ -17,16 +16,11 @@ final class CompanionPanel: NSPanel, NSWindowDelegate {
         let screen = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
         let size = NSSize(width: 540, height: min(760, screen.height - 80))
         let frame = NSRect(x: screen.maxX - size.width - 24, y: screen.maxY - size.height - 40, width: size.width, height: size.height)
-        super.init(contentRect: frame, styleMask: [.titled, .closable, .resizable, .utilityWindow, .hudWindow, .nonactivatingPanel],
+        super.init(contentRect: frame, styleMask: [.titled, .closable, .resizable, .miniaturizable],
                    backing: .buffered, defer: false)
         title = "Conflict Watch"
-        // Set before the level: making it a floating panel resets the level to .floating.
-        isFloatingPanel = true
-        level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.statusWindow)) + 1)
-        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
-        hidesOnDeactivate = false
+        level = .normal
         isReleasedWhenClosed = false
-        becomesKeyOnlyIfNeeded = true
         appearance = NSAppearance(named: .darkAqua)
         minSize = NSSize(width: 440, height: 380)
         delegate = self
@@ -66,8 +60,6 @@ final class CompanionPanel: NSPanel, NSWindowDelegate {
         show(tab: "log")
     }
 
-    override var canBecomeMain: Bool { false }
-
     var currentTab: String { tabs.selectedSegment == 1 ? "zones" : "log" }
 
     func show(tab: String) {
@@ -99,7 +91,7 @@ final class CompanionPanel: NSPanel, NSWindowDelegate {
         onClose?()
     }
 
-    // ⌘F searches the visible tab; Esc closes the panel when nothing else wants it.
+    // ⌘F searches the visible tab.
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         if event.modifierFlags.contains(.command), event.charactersIgnoringModifiers == "f" {
             if currentTab == "zones" { places.focusSearch() } else { log.focusSearch() }
@@ -109,7 +101,7 @@ final class CompanionPanel: NSPanel, NSWindowDelegate {
     }
 }
 
-/// Finding the game, to follow it and to hand the keyboard back.
+/// Finding the game, to go back to it.
 enum GameApp {
     static func running() -> NSRunningApplication? {
         NSWorkspace.shared.runningApplications.first { isGame($0) }
@@ -119,7 +111,7 @@ enum GameApp {
         (app.bundleURL?.path ?? app.executableURL?.path ?? "").contains("StarTradersFrontiers")
     }
 
-    /// Gives the keyboard back to the game, if it's running.
+    /// Brings the game back to the front, if it's running.
     static func activate() {
         if #available(macOS 14.0, *) {
             running()?.activate()

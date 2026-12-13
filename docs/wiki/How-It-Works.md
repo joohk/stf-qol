@@ -20,11 +20,14 @@ The game's own files are never opened by Conflict Watch, only copied, so it can'
 | `GameConflict` | Every active conflict: the two factions, the kind, the start and end days, both scores, what your actions added to each score, the quadrant, a tied contact |
 | `GameData` | The current day, the quadrant you're in, and which captain this is (so a new campaign in the same slot isn't compared with the old one) |
 | `CharacterRank` | Your rank, permit, edict, reputation and wanted status with each faction |
-| `GameContact` | The name of a contact tied to a conflict |
-| `SystemLog`, `CaptainsLog`, `ShipsLog` | New log lines, to quote the game's own words and to learn the names of conflict kinds |
-| `map_<n>.db` (`MapFaction`, `MapQuadrant`) | Faction and quadrant names. When the save folder has no map, the one in the Mods build's install is used |
+| `GameContact` | Names and factions of contacts the log or a conflict names, and the contacts you know, for zone details |
+| `SystemLog`, `CaptainsLog`, `ShipsLog`, `CrewLog` | Every log line, for the event log, the toasts' quotes and the names of conflict kinds |
+| `RumorZone`, `RumorPlanet`, `RumorQuadrant` | Rumors you know of (`characterKnows`), for zone details |
+| `GameKnownPlanet` | Worlds you've landed on |
+| `map_<n>.db` (`MapFaction`, `MapQuadrant`, `MapPlanet`, `MapZone`) | Faction, quadrant, planet and zone names, and every zone's ratings. When the save folder has no map, the one in the Mods build's install is used |
+| `data.db` (`Contact`) | The kinds of contact ("Merchant", "Spymaster") |
 
-Nothing else is read, and nothing is sent anywhere.
+Nothing else is read, and nothing is sent anywhere. Conflict Watch writes only its own preferences and one small file per campaign in `~/Library/Application Support/Conflict Watch/Campaigns` (where you've read the log up to, and conflict ends it saw), with no log text or names in it.
 
 ## Spotting changes
 
@@ -38,7 +41,7 @@ The comparison is skipped, and the read becomes the new starting point, when Con
 
 ## Names of conflict kinds
 
-The save stores a conflict's kind as a number: 1 Trade Ban, 2 Trade War, 3 Spy War, 4 Solar War, 5 Alliance, 6 Trade Alliance, 7 Duel of Assassins. (3, 4 and 7 are confirmed against a campaign's log; the rest follow the order the game lists its kinds in.) When a conflict starts, the game logs "X and Y have begun a ... Conflict." on its start day. Conflict Watch matches each such line in the save, old or new, to the conflict between those two factions that started that day, and remembers the name for that number; learned names win over the defaults. The log sometimes shortens a faction's name ("Steel Song" for "Steel Song Clan"), and the matching allows for that.
+The save stores a conflict's kind as a number: 1 Trade Ban, 2 Trade War, 3 Spy War, 4 Solar War, 5 Alliance, 6 Trade Alliance, 7 Duel of Assassins. When a conflict starts, the game logs "X and Y have begun a ... Conflict." on its start day. Conflict Watch matches each such line in the save, old or new, to the conflict between those two factions that started that day, and remembers the name for that number; learned names win over the defaults. The log sometimes shortens a faction's name ("Steel Song" for "Steel Song Clan"), and the matching allows for that.
 
 ## Days
 

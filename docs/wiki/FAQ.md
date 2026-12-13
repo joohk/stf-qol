@@ -33,6 +33,14 @@ If the test toast shows but real ones don't, open an [issue](https://github.com/
 
 The game used a conflict kind Conflict Watch hasn't seen named yet. It learns names from the game's log when a conflict starts ([Conflict kinds](Conflict-Watch.md#conflict-kinds)), so the next one will be named. Reporting it helps make the defaults right.
 
+## Can the game's own tooltip or log be changed?
+
+No. What the planet tooltip shows, and how the bottom-right log behaves, is fixed in the game's code; Workshop mods only change the game's data and art. Patching the game itself could break it, so Conflict Watch shows the same information in its own panel instead: [Zone Details](Zone-Details.md) and the [Event Log](Event-Log.md).
+
+## The panel takes the keyboard from the game
+
+Only when you click into a search field. Press Return or Esc (twice if there's a search) to give it back, or click the game. Scrolling, chips and menus never take it.
+
 ## Windows? Linux? Steam Deck?
 
 Not yet. The save reading and conflict tracking are plain code that could run anywhere; the toasts are macOS windows. Ask on the [issue tracker](https://github.com/joohk/stf-qol/issues/new/choose) if you'd use another platform.

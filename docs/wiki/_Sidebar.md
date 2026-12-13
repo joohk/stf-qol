@@ -2,6 +2,8 @@
 
 **Mods**
 - [Conflict Watch](Conflict-Watch.md)
+- [Event Log](Event-Log.md)
+- [Zone Details](Zone-Details.md)
 
 **Guides**
 - [Getting Started](Getting-Started.md)

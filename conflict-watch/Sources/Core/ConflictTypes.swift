@@ -30,6 +30,13 @@ struct ConflictTypes: Equatable {
         Self.family(ofName: name(type))
     }
 
+    /// "New conflict: Trade War", "New alliance: Trade Alliance", "New alliance" (not "New alliance: Alliance").
+    static func headline(_ kind: String, started: Bool) -> String {
+        let alliance = family(ofName: kind) == .alliance
+        let lead = alliance ? (started ? "New alliance" : "Alliance over") : (started ? "New conflict" : "Conflict over")
+        return kind == "Alliance" ? lead : "\(lead): \(kind)"
+    }
+
     static func family(ofName name: String) -> ConflictFamily {
         let n = name.lowercased()
         if n.contains("alliance") || n.contains("accord") { return .alliance }
@@ -107,20 +114,37 @@ extension Names {
     /// Words the game sometimes leaves off a faction's name in its log ("Steel Song" for "Steel Song Clan").
     private static let titleWords: Set<String> = ["Clan", "House", "Syndicate", "Order", "Collective"]
 
-    /// The ways the game writes a faction's name: the full name, and the name without a leading or trailing title
-    /// word when what's left is still distinctive.
+    /// The ways the game writes a faction's name, longest first: the full name, its title word moved to the other
+    /// end ("Clan Moklumnue" for "Moklumnue Clan"), the game's short name ("Steel Song", "Coalition"), and the name
+    /// without its title word.
     func variants(_ id: Int) -> [String] {
         let full = faction(id)
         var out = [full]
+        func add(_ s: String) {
+            if s.count >= 4, !out.contains(s) { out.append(s) }
+        }
         var words = full.split(separator: " ").map(String.init)
         if words.count > 1, let last = words.last, Self.titleWords.contains(last) {
             words.removeLast()
+            add(([last] + words).joined(separator: " "))
         } else if words.count > 1, let first = words.first, Self.titleWords.contains(first) {
             words.removeFirst()
+            add((words + [first]).joined(separator: " "))
         }
-        let short = words.joined(separator: " ")
-        if short != full, short.count >= 4 { out.append(short) }
-        return out
+        if let short = GameNames.factionShortByName[full] { add(short) }
+        add(words.joined(separator: " "))
+        // Longest first (so the longest match wins); ties keep the order above.
+        return out.enumerated().sorted { ($0.element.count, -$0.offset) > ($1.element.count, -$1.offset) }.map(\.element)
+    }
+
+    /// The short name the game uses ("Steel Song", "Indie"), or the name without its title word, or the full name.
+    func short(_ id: Int) -> String {
+        let full = faction(id)
+        if let s = GameNames.factionShortByName[full] { return s }
+        let words = full.split(separator: " ").map(String.init)
+        if words.count > 1, let last = words.last, Self.titleWords.contains(last) { return words.dropLast().joined(separator: " ") }
+        if words.count > 1, let first = words.first, Self.titleWords.contains(first) { return words.dropFirst().joined(separator: " ") }
+        return full
     }
 
     /// Whether `phrase` is this faction's name, full or short.

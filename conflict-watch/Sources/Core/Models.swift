@@ -98,6 +98,19 @@ struct LogLine: Equatable {
     var id: Int
     var turn: Int
     var text: String
+    /// The game's entryTypeId. Its meaning depends on the table.
+    var category: Int = 0
+    /// The quadrant (-1 for galaxy-wide news).
+    var regionId: Int = -1
+    /// A contact the line is about (GameContact._id), or 0.
+    var contactId: Int = 0
+}
+
+/// A contact named by a log line.
+struct LogContact: Equatable {
+    var name: String
+    var factionId: Int
+    var known: Bool
 }
 
 /// What one read of the save found.
@@ -113,6 +126,22 @@ struct Snapshot {
     var contactNames: [Int: String]
     /// The highest row id seen in each log table, so the next read only fetches new lines.
     var logCursor: [String: Int]
+    /// The same campaign gets the same key in every run of the app (unlike `saveKey`, which is per run).
+    var campaignKey: String = ""
+    /// What the player knows about places: rumors, contacts, worlds landed on.
+    var intel = PlaceIntel()
+    /// Contacts the log lines name.
+    var logContacts: [Int: LogContact] = [:]
+}
+
+/// FNV-1a, for keys that must stay the same from one run of the app to the next.
+func stableHash(_ s: String) -> String {
+    var h: UInt64 = 0xcbf2_9ce4_8422_2325
+    for b in s.utf8 {
+        h ^= UInt64(b)
+        h = h &* 0x0000_0100_0000_01b3
+    }
+    return String(h, radix: 16)
 }
 
 /// Names from the galaxy map that goes with the save.

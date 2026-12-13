@@ -57,6 +57,17 @@ struct Settings: Codable, Equatable {
     /// conflictType numbers the game's log has named (see ConflictTypes.learn), as "number": "name".
     var learnedTypes: [String: String] = [:]
 
+    // The companion panel (event log and zone details).
+    /// What the log shows (the search text isn't saved).
+    var logFilter = LogFilter()
+    /// ⌃⌥L shows and hides the panel.
+    var hotkeyEnabled = true
+    /// Hide the panel while another app is in front of the game, and bring it back with the game.
+    var followGame = true
+    var panelOpacity: Double = 1
+    var panelTab = "log"
+    var panelOpen = false
+
     var learnedTypeMap: [Int: String] {
         get { Dictionary(uniqueKeysWithValues: learnedTypes.compactMap { k, v in Int(k).map { ($0, v) } }) }
         set { learnedTypes = Dictionary(uniqueKeysWithValues: newValue.map { (String($0.key), $0.value) }) }
@@ -82,6 +93,12 @@ struct Settings: Codable, Equatable {
         includeGameLog = (try? c.decode(Bool.self, forKey: .includeGameLog)) ?? d.includeGameLog
         saveDir = try? c.decodeIfPresent(String.self, forKey: .saveDir)
         learnedTypes = (try? c.decode([String: String].self, forKey: .learnedTypes)) ?? d.learnedTypes
+        logFilter = (try? c.decode(LogFilter.self, forKey: .logFilter)) ?? d.logFilter
+        hotkeyEnabled = (try? c.decode(Bool.self, forKey: .hotkeyEnabled)) ?? d.hotkeyEnabled
+        followGame = (try? c.decode(Bool.self, forKey: .followGame)) ?? d.followGame
+        panelOpacity = (try? c.decode(Double.self, forKey: .panelOpacity)) ?? d.panelOpacity
+        panelTab = (try? c.decode(String.self, forKey: .panelTab)) ?? d.panelTab
+        panelOpen = (try? c.decode(Bool.self, forKey: .panelOpen)) ?? d.panelOpen
     }
 
     static func load(from defaults: UserDefaults, key: String = "settings") -> Settings {

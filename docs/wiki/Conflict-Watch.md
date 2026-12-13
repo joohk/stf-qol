@@ -48,6 +48,8 @@ Counted from the day the change was seen to the day the game has set for the con
 | Status line | What Conflict Watch sees: the save slot, the game day and how many conflicts are active, or why it can't read anything |
 | **Active conflicts** | Every conflict and alliance running now, soonest to end first. Click one for a toast with its current score |
 | **Recent** | The last 30 changes, including those your options filtered out. Click one to see its toast again |
+| **Event log...** (⌃⌥L) | The whole campaign's log in the companion panel: see [Event Log](Event-Log.md) |
+| **Zone details...** | Every zone's ratings and what you know there: see [Zone Details](Zone-Details.md) |
 | **Mute toasts** | Stops toasts until you unmute. Changes still go to Recent |
 | **Show a test toast** | Three sample toasts, with your galaxy's faction names |
 | **Dismiss all toasts** | Clears the screen and the queue |
@@ -69,12 +71,15 @@ Counted from the day the change was seen to the day the game has set for the con
 | Toast me when | A conflict starts · a conflict ends · alliances form or end · a conflict's end is pushed back | All but the last |
 | Which factions | All factions, or only factions you have rank, a permit or an edict with, or are wanted by | All |
 | Quote the game's log line | On or off | On |
+| ⌃⌥L shows and hides the panel | On or off | On |
+| Hide the panel when the game isn't in front | On or off | On |
+| Panel opacity | 100%, 90%, 80%, 70% | 100% |
 
 When many things change at once (after a long jump, say), Conflict Watch shows the first few and folds the rest into one blue summary toast; all of them are under **Recent**.
 
 ## Conflict kinds
 
-The save stores each conflict's kind as a number. Conflict Watch knows the game's numbering, and it also reads the names the game's log gives ("X and Y have begun a Trade War Conflict.") for every conflict in your save, so a kind it didn't know is named as soon as one appears. **Toast options > Forget conflict names learned from the log** resets that. If a toast ever says "Conflict type 9", the game used a number Conflict Watch hasn't seen named yet; it will learn it from the next start, and an [issue](https://github.com/joohk/stf-qol/issues/new/choose) with the diagnostics helps.
+The save stores each conflict's kind as a number: 1 Trade Ban, 2 Trade War, 3 Spy War, 4 Solar War, 5 Alliance, 6 Trade Alliance, 7 Duel of Assassins. Conflict Watch knows the game's numbering, and it also reads the names the game's log gives ("X and Y have begun a Trade War Conflict.") for every conflict in your save, so a kind it didn't know is named as soon as one appears. **Toast options > Forget conflict names learned from the log** resets that. If a toast ever says "Conflict type 9", the game used a number Conflict Watch hasn't seen named yet; it will learn it from the next start, and an [issue](https://github.com/joohk/stf-qol/issues/new/choose) with the diagnostics helps.
 
 ## Known limits
 

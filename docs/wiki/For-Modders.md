@@ -4,8 +4,8 @@
 
 | Path | What |
 |---|---|
-| `conflict-watch/Sources/Core/` | Foundation only: `SQLiteDB` (a thin SQLite wrapper), `SaveFiles` (finding and safely copying saves), `SnapshotReader`, `ConflictDiff`, `ConflictTypes`, `Presentation` (toast wording, filters, batching), `Settings`, `Watcher` (the polling loop) |
-| `conflict-watch/Sources/App/` | AppKit: `main.swift` (command-line modes), `AppController` (menu-bar item, menu, settings), `ToastCenter` (queue, stacking, timers), `ToastView` (the card and its floating panel) |
+| `conflict-watch/Sources/Core/` | Foundation only: `SQLiteDB` (a thin SQLite wrapper), `SaveFiles` (finding and safely copying saves), `SnapshotReader`, `ConflictDiff`, `ConflictTypes`, `Presentation` (toast wording, filters, batching), `Settings`, `Watcher` (the polling loop), `GameNames` (the game's names and rating words by number), `LogModel` and `LogFilter` (the event log: kinds, parsing, linking, filters, read markers, the per-campaign file), `Places` and `PlaceCards` (the galaxy, zone ratings compared with the galaxy, what you know about places) |
+| `conflict-watch/Sources/App/` | AppKit: `main.swift` (command-line modes), `AppController` (menu-bar item, menu, settings, wiring), `ToastCenter` and `ToastView` (the toasts), `CompanionPanel` (the floating panel, following the game, giving the keyboard back), `LogView`, `PlacesView`, `HotKey` (⌃⌥L through Carbon), `Theme` |
 | `conflict-watch/Tests/main.swift` | Self-tests and fixture commands |
 | `conflict-watch/Info.plist`, `VERSION` | The bundle's info; the version is filled in at build time |
 | `tools/` | Build, test, privacy check, wiki publishing |
@@ -34,6 +34,8 @@ Run the binary inside the app (`"dist/Conflict Watch.app/Contents/MacOS/Conflict
 | Option | What |
 |---|---|
 | `--print-status` | Reads the save once, prints the status and the active conflicts with their kind numbers, and quits. Nothing appears on screen |
+| `--print-log` | Prints the event log as the panel builds it (kind, tier, parsed conflict cards, factions found) |
+| `--render-panel DIR` | Draws the panel's two tabs into PNG files from your save, off screen. `--render-filter wars` picks a view first |
 | `--render-sample DIR` | Draws the sample toasts into PNG files in `DIR` and quits (the wiki's pictures). `--names-from SAVEDIR` takes faction names from that folder's map, or the installed game's |
 | `--save-dir DIR` | Watches another folder |
 | `--demo` | Shows the sample toasts at launch |
@@ -62,9 +64,11 @@ See [How It Works](How-It-Works.md#what-it-reads) for the tables and columns rea
 - The game commits often and uses a rollback journal in persist mode: `game_N.db-journal` usually exists with a zeroed header. A non-zero header means a write is in progress.
 - Conflicts and alliances share `GameConflict`. A row is deleted when its conflict ends. `turnEnding` is -1 when there's no set end.
 - `GameConflict.regionId` matches `MapQuadrant.regionId` of an active quadrant (`active = 1`).
-- Conflict kinds: 3 Spy War, 4 Solar War and 7 Duel of Assassins are confirmed by matching rows to the log's start lines (same factions, same start day). 1 Trade Ban, 2 Trade War, 5 Alliance and 6 Trade Alliance follow the game's own ordering and are still to be confirmed.
+- Conflict kinds are 1 Trade Ban, 2 Trade War, 3 Spy War, 4 Solar War, 5 Alliance, 6 Trade Alliance, 7 Duel of Assassins; zone types 1 Population, 2 Farming, 3 Mining, 4 Refinery, 5 Industrial, 6 High Tech Industrial, 7 Luxury Population, 8 Tradeway, 9 Wilderness, 10 Orbital Station. `GameNames` has these, the rumor names, planet descriptions and the words for each rating level.
+- A log category means different things in each table: `SystemLog` 4 is a conflict end, `CaptainsLog` 4 a first world-fall. Key on (table, `entryTypeId`).
+- The log flips or drops faction title words: "Clan Moklumnue" for Moklumnue Clan, "Steel Song" for Steel Song Clan. `Names.variants` covers both, plus the game's short names ("Coalition").
 - Conflict starts and ends go to `SystemLog`, with `entryTypeId` 3 (begun) and 4 (ended). The log may write a faction's name without its title word ("Steel Song" for "Steel Song Clan").
-- The save keeps the whole log (`SystemLog` for galaxy news, `CaptainsLog` for your own); `ShipsLog` and `CrewLog` were empty in a 650-day campaign. The categories seen so far are listed on the [Roadmap](Roadmap.md#an-event-log-you-can-scroll).
+- The save keeps the whole log (`SystemLog` for galaxy news, `CaptainsLog` for your own); `ShipsLog` and `CrewLog` were empty in a 650-day campaign. The categories seen so far are listed on the [Roadmap](Roadmap.md#the-event-logs-data).
 
 ## Privacy guard
 

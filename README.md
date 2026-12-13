@@ -15,11 +15,15 @@ Faction conflicts start and end with one line in the event log, easy to miss mid
 - Toasts float over the full-screen game without taking focus, and stack at the corner you pick.
 - Options: how long they stay up (or until clicked), position, sound, how many at once, full or compact, which events, and whether to show every faction or only the ones you have ties to.
 - The menu lists every active conflict with the days left, and the recent changes, so a missed toast is one click away.
+- **Event log** (⌃⌥L): the whole campaign's log, which the game's own can't scroll back through, coloured by kind, with filters, search and "new since you last looked". See [Event Log](docs/wiki/Event-Log.md).
+- **Zone details**: every rating of every zone (the game's tooltip shows two or three), compared with the rest of the galaxy, plus your standing, conflicts, rumors and contacts there. See [Zone Details](docs/wiki/Zone-Details.md).
 - It reads copies of your save and never changes it. Nothing goes over the network.
 
 It needs **macOS 13 or later** and the game's **Mods build** (the moddable version of Star Traders: Frontiers that Steam offers next to the regular one): the regular build encrypts its saves. See [Getting started](docs/wiki/Getting-Started.md).
 
-**Coming next** ([roadmap](docs/wiki/Roadmap.md)): a conflicts pane, so every conflict and your standing is on screen at a glance instead of behind a menu; and an event log you can scroll back through, search and filter, since the game's own can't be scrolled.
+![The event log](docs/wiki/images/panel-event-log.png)
+
+**Coming next** ([roadmap](docs/wiki/Roadmap.md)): a conflicts pane in the same panel, so every conflict and your standing is on screen at a glance.
 
 ## Install
 

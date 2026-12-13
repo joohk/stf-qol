@@ -33,6 +33,10 @@ struct WatchUpdate {
     var baseline: ConflictDiff.Baseline?
     /// The game's log named a conflict kind Conflict Watch didn't know yet; `types` has it.
     var learnedTypes = false
+    /// Every line of the save's logs (for the log window).
+    var allLines: [LogLine] = []
+    var galaxy = Galaxy()
+    var contactKinds: [Int: String] = [:]
 }
 
 /// Checks the save folder every so often and reports conflicts that started, ended or were extended.
@@ -42,7 +46,8 @@ final class Watcher {
     private let tempDir: String
     private var lastStamp: SaveFiles.FileStamp?
     private var lastSnapshot: Snapshot?
-    private var names = Names()
+    private var world = SnapshotReader.World()
+    private var names: Names { world.names }
     private var namesFor: String?
     private var lastStatus: WatchStatus?
     private let queue = DispatchQueue(label: "conflict-watch.watcher")
@@ -111,7 +116,7 @@ final class Watcher {
         do {
             let db = try SQLiteDB(readOnly: copy)
             if namesFor != stamp.path {
-                names = SnapshotReader.loadNames(forSave: stamp.path, tempDir: tempDir)
+                world = SnapshotReader.loadWorld(forSave: stamp.path, tempDir: tempDir)
                 namesFor = stamp.path
             }
             let previous = lastSnapshot
@@ -131,7 +136,8 @@ final class Watcher {
             let status = WatchStatus.watching(path: stamp.path, turn: snapshot.turn, conflicts: snapshot.conflicts.count)
             lastStatus = status
             return WatchUpdate(status: status, events: events, snapshot: snapshot, names: names, types: types,
-                               baseline: baseline, learnedTypes: learned)
+                               baseline: baseline, learnedTypes: learned, allLines: read.allLines,
+                               galaxy: world.galaxy, contactKinds: world.contactKinds)
         } catch {
             // Wait for the next change to the file rather than retrying the same bytes.
             lastStamp = stamp

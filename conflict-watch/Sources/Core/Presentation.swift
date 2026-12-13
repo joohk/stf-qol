@@ -55,13 +55,13 @@ struct EventFormatter {
 
         switch e.kind {
         case .started:
-            title = alliance ? "New alliance: \(kind)" : "New conflict: \(kind)"
+            title = ConflictTypes.headline(kind, started: true)
             subtitle = alliance ? "\(a) with \(b)" : "\(a) vs \(b)"
             lines.append(timeLeft(c, turn: e.turn))
             if detail == .full { lines.append(contentsOf: placeAndPeople(c)) }
 
         case .ended:
-            title = alliance ? "Alliance over: \(kind)" : "Conflict over: \(kind)"
+            title = ConflictTypes.headline(kind, started: false)
             if alliance {
                 subtitle = "\(a) and \(b)"
             } else {

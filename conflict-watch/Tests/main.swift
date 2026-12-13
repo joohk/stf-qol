@@ -199,10 +199,13 @@ func testConflictTypes() {
 
     // The log shortens some names: "Steel Song" for "Steel Song Clan".
     var game = Names()
-    game.factions = [5: "Clan Javat", 6: "Steel Song Clan", 12: "Council of Factions"]
-    eq(game.variants(6), ["Steel Song Clan", "Steel Song"], "trailing title word dropped")
-    eq(game.variants(5), ["Clan Javat", "Javat"], "leading title word dropped")
-    eq(game.variants(12), ["Council of Factions"], "no short form when there's no title word")
+    game.factions = [5: "Clan Javat", 6: "Steel Song Clan", 7: "Moklumnue Clan", 12: "Council of Factions"]
+    eq(game.variants(6), ["Steel Song Clan", "Clan Steel Song", "Steel Song"], "title word moved, and the short name")
+    eq(game.variants(5), ["Clan Javat", "Javat Clan", "Javat"], "leading title word moved or dropped")
+    eq(game.variants(12), ["Council of Factions", "Coalition"], "the game's short name")
+    check(game.isFaction("Clan Moklumnue", 7), "flipped title word matches (the log writes Clan Moklumnue)")
+    eq(ConflictTypes.startedKind(in: "Clan Moklumnue and Clan Javat have begun a Trade Ban Conflict.", a: 7, b: 5, names: game),
+       "Trade Ban", "a start line with a flipped name")
     eq(ConflictTypes.startedKind(in: "Clan Javat and Steel Song have begun a Trade War Conflict.", a: 5, b: 6, names: game),
        "Trade War", "short names match")
     let endLine = LogLine(table: "SystemLog", id: 9, turn: 494,
@@ -481,6 +484,185 @@ func testAgainstInstalledGame() throws {
     }
 }
 
+
+// MARK: - Event log
+
+func logNames() -> Names {
+    var n = Names()
+    n.factions = [0: "Independents", 1: "Alpha Combine", 2: "Beta League", 5: "Clan Javat", 6: "Steel Song Clan", 7: "Moklumnue Clan"]
+    return n
+}
+
+func testLogModel() throws {
+    let n = logNames()
+    // Styles
+    eq(LogClassifier.style(table: "SystemLog", category: 5, text: "x").kind, .influence, "category 5 is influence")
+    eq(LogClassifier.style(table: "SystemLog", category: 5, text: "x").tier, .quiet, "influence is quiet")
+    eq(LogClassifier.style(table: "CaptainsLog", category: 4, text: "x").kind, .travels, "captain's 4 is travels, not a conflict end")
+    eq(LogClassifier.style(table: "SystemLog", category: 7, text: "bankrolls an extended spice festival").symbol, "party.popper", "festival icon")
+    eq(LogClassifier.style(table: "ShipsLog", category: 2, text: "x").kind, .other, "unknown table/category")
+    eq(LogClassifier.unknownLabel(table: "SystemLog", category: 11), "Galaxy news \u{00B7} type 11", "unknown label")
+
+    // Parsing the game's sentences
+    eq(LogClassifier.parseConflict("Clan Javat and Steel Song have begun a Trade War Conflict.", names: n),
+       LogClassifier.ConflictLine(kind: .began, typeName: "Trade War", factionA: 5, factionB: 6), "a start, short name")
+    eq(LogClassifier.parseConflict("The economic pressure exerted by Steel Song has defeated Clan Javat in a Trade War Conflict.", names: n),
+       LogClassifier.ConflictLine(kind: .ended, typeName: "Trade War", factionA: 6, factionB: 5, winner: 6), "economic end")
+    eq(LogClassifier.parseConflict("Many died on both sides of the Solar War Conflict, but in the end Alpha Combine emerged the victor over Clan Moklumnue.", names: n)?.winner,
+       1, "solar war end, flipped loser name")
+    eq(LogClassifier.parseConflict("Secrets were stolen by both sides of the Spy War Conflict, but Beta League emerged with the strong upper hand over Alpha Combine.", names: n)?.typeName,
+       "Spy War", "spy war end")
+    eq(LogClassifier.parseConflict("Many death warrants were served by both sides of the Duel of Assassins Conflict, but in the end Alpha Combine spilt more blood than Beta League.", names: n)?.factionB,
+       2, "duel end")
+    eq(LogClassifier.parseConflict("Something else entirely.", names: n), nil, "not a conflict line")
+
+    // Building the book
+    let lines = [
+        LogLine(table: "SystemLog", id: 1, turn: 39, text: "Clan Javat and Steel Song have begun a Trade War Conflict.", category: 3),
+        LogLine(table: "CaptainsLog", id: 1, turn: 42, text: "Made world-fall at Test Prime for the first time.", category: 4, regionId: 11),
+        LogLine(table: "SystemLog", id: 2, turn: 55, text: "Some Contact's influence among the Clan Moklumnue continues to grow.", category: 5, contactId: 77),
+        LogLine(table: "SystemLog", id: 3, turn: 494, text: "The economic pressure exerted by Steel Song has defeated Clan Javat in a Trade War Conflict.", category: 4),
+        LogLine(table: "SystemLog", id: 4, turn: 494, text: "Alpha Combine and Beta League have begun a Spy War Conflict.", category: 3),
+        LogLine(table: "SystemLog", id: 5, turn: 600, text: "A mystery line.", category: 11),
+    ]
+    let live = Conflict(id: 6, factionA: 1, factionB: 2, turnStarted: 494, turnEnding: 900, type: 3, scoreA: 41, scoreB: 37, playerScoreA: 6)
+    let silent = Conflict(id: 1, factionA: 1, factionB: 7, turnStarted: 35, turnEnding: 750, type: 1)
+    let snap = Snapshot(saveKey: "k", turn: 650, playerRegion: 11, conflicts: [6: live, 1: silent],
+                        standings: [1: Standing(factionId: 1, rank: 2)], contactNames: [:], logCursor: [:],
+                        logContacts: [77: LogContact(name: "Some Contact", factionId: 7, known: true)])
+    let seen = [SeenEnd(day: 640, factionA: 5, factionB: 7, type: 7, turnStarted: 100, scoreA: 10, scoreB: 20)]
+    let book = LogBook.build(lines: lines, snapshot: snap, names: n, types: ConflictTypes(), seen: seen)
+    eq(book.count, 8, "6 game lines, 1 from the save, 1 seen")
+    eq(book.first?.source, .fromSave, "the silent day-35 conflict comes first")
+    eq(book.first?.title, "New conflict: Trade Ban", "named by its number")
+    let ended = book.first { $0.key == "SystemLog#3" }
+    eq(ended?.title, "Conflict over: Trade War", "end title")
+    eq(ended?.subtitle, "Steel Song Clan won over Clan Javat", "winner from the game's own words")
+    eq(ended?.detail, "Began day 39 \u{00B7} lasted 455 days", "linked to its start")
+    eq(ended?.accent, .conflict(.trade), "trade colour")
+    eq(book.first { $0.key == "SystemLog#1" }?.detail, "Ended day 494 \u{00B7} Steel Song Clan won over Clan Javat", "a start links to its end")
+    let began = book.first { $0.key == "SystemLog#4" }
+    eq(began?.conflictId, 6, "linked to the live conflict")
+    eq(began?.detail, "250 days left \u{00B7} Alpha Combine 41 \u{2013} 37 Beta League \u{00B7} your part +6", "live details")
+    eq(book.first { $0.key == "SystemLog#2" }?.factions, [7], "a contact's line is about its faction")
+    eq(book.first { $0.key == "SystemLog#5" }?.unknownLabel, "Galaxy news \u{00B7} type 11", "unknown category kept, labelled")
+    let seenRow = book.first { $0.source == .seen }
+    eq(seenRow?.subtitle, "Moklumnue Clan won over Clan Javat (20 to 10)", "seen end by score")
+    check(zip(book, book.dropFirst()).allSatisfy { $0.day <= $1.day }, "sorted by day")
+
+    // Filters
+    let standings = snap.standings
+    func count(_ f: LogFilter, marker: ReadMarker = ReadMarker(ids: ["SystemLog": 0, "CaptainsLog": 0])) -> Int {
+        book.filter { f.matches($0, currentDay: 650, standings: standings, isNew: marker.isNew($0), names: n) }.count
+    }
+    eq(count(LogFilter()), 7, "headlines hide influence")
+    eq(count(LogFilter.presets.first { $0.name == "Everything" }!.filter), 8, "everything")
+    eq(count(LogFilter.presets.first { $0.name == "Wars & alliances" }!.filter), 5, "conflicts only")
+    eq(count(LogFilter.presets.first { $0.name == "My captain" }!.filter), 1, "captain only")
+    var ties = LogFilter(); ties.faction = .ties
+    eq(count(ties), 3, "ties: lines about Alpha Combine, plus the captain's own")
+    var one = LogFilter(); one.faction = .one(5)
+    eq(count(one), 3, "one faction")
+    var recent = LogFilter(); recent.lastDays = 30
+    eq(count(recent), 1, "last 30 days")
+    var search = LogFilter(); search.text = "javat trade"
+    eq(count(search), 2, "every word must match")
+    var accents = LogFilter(); accents.text = "STEEL song"
+    eq(count(accents), 2, "case-insensitive")
+    eq(LogFilter().presetName, "Headlines", "default is Headlines")
+    eq(ties.presetName, "My factions", "the ties filter is the My factions view")
+    eq(one.presetName, nil, "edited filters have no preset")
+    eq(ties.summary(names: n), "Influence hidden \u{00B7} factions I have ties to", "footer summary")
+
+    // Read markers
+    let marker = ReadMarker.upTo(Array(book.prefix(4)), seenCount: 0)
+    eq(marker.ids["SystemLog"], 2, "read up to the newest game line seen")
+    check(marker.isNew(book.first { $0.key == "SystemLog#4" }!), "a later line is new")
+    check(!marker.isNew(book.first { $0.source == .fromSave }!), "lines from the save are never new")
+    check(marker.isNew(book.first { $0.source == .seen }!), "a seen end not yet read is new")
+    var newOnly = LogFilter(); newOnly.newOnly = true; newOnly.hiddenKinds = []
+    eq(count(newOnly, marker: marker), 4, "new only: 3 game lines and the seen end")
+    let restored = ReadMarker(ids: ["SystemLog": 99]).clamped(to: book)
+    eq(restored.ids["SystemLog"], 5, "a restored save pulls the marker back")
+
+    // Campaign state
+    let folder = tmpRoot + "/campaigns"
+    var state = CampaignState()
+    state.marker = marker
+    state.seen = seen
+    state.save(key: "abc", folder: folder)
+    eq(CampaignState.load(key: "abc", folder: folder), state, "campaign state round-trip")
+    try "not json".write(toFile: CampaignState.path(for: "bad", in: folder), atomically: true, encoding: .utf8)
+    eq(CampaignState.load(key: "bad", folder: folder), CampaignState(), "a corrupt file starts over")
+    check(FileManager.default.fileExists(atPath: CampaignState.path(for: "bad", in: folder) + ".corrupt"), "and is kept aside")
+    eq(stableHash("same"), stableHash("same"), "stable key")
+    check(stableHash("a") != stableHash("b"), "different keys")
+
+    // Filter persistence keeps unknown kinds visible
+    let decoded = try JSONDecoder().decode(LogFilter.self, from: Data(#"{"hiddenKinds":["influence","someday"],"faction":{"ties":{}}}"#.utf8))
+    eq(decoded.hiddenKinds, [.influence], "unknown kind names ignored")
+    eq(decoded.faction, .ties, "faction scope decoded")
+}
+
+// MARK: - Zone details
+
+func testPlaces() throws {
+    let path = tmpRoot + "/galaxy.db"
+    let db = try SQLiteDB(creating: path)
+    try db.exec("""
+        CREATE TABLE MapPlanet (_id INTEGER PRIMARY KEY AUTOINCREMENT, regionId INTEGER, worldId INTEGER, name TEXT, type INTEGER, size INTEGER, atmosphere INTEGER, danger INTEGER, factionId INTEGER, planetStoryId INTEGER);
+        CREATE TABLE MapZone (_id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, planetId INTEGER, zoneType INTEGER, econRating INTEGER, starportRating INTEGER, militaryRating INTEGER, govRating INTEGER, spiceRating INTEGER, lawType INTEGER, techType INTEGER, populationRating INTEGER, explorerRating INTEGER, gatherRating INTEGER, cacheRating INTEGER, richnessRating INTEGER, dangerRating INTEGER, factionId INTEGER, zoneStoryId INTEGER);
+        INSERT INTO MapPlanet VALUES (59, 45, 1, 'Test Reach', 8, 1, 5, 8, 0, 0);
+        INSERT INTO MapPlanet VALUES (60, 45, 2, 'Other Rock', 1, 3, 2, 1, 1, 0);
+        INSERT INTO MapZone VALUES (84, 'Market Town', 59, 1, 3, 5, 2, 2, 4, 5, 0, 4, 0, 0, 0, 0, 0, 0, 0);
+        INSERT INTO MapZone VALUES (85, 'Rot Swamps', 59, 9, 0, 0, 0, 0, 0, 0, 0, 0, 4, 8, 8, 5, 9, 0, 0);
+        INSERT INTO MapZone VALUES (86, 'Big City', 60, 1, 14, 9, 8, 7, 9, 2, 0, 9, 0, 0, 0, 0, 0, 1, 0);
+        INSERT INTO MapZone VALUES (87, 'Calm Fields', 60, 9, 0, 0, 0, 0, 0, 0, 0, 0, 9, 2, 3, 9, 1, 0, 0);
+        INSERT INTO MapZone VALUES (88, 'Mid Town', 60, 1, 8, 7, 5, 5, 6, 8, 0, 6, 0, 0, 0, 0, 0, 1, 0);
+        """)
+    let g = try Galaxy.read(db)
+    eq(g.planets(inRegion: 45).map(\.name), ["Other Rock", "Test Reach"], "planets by quadrant, by name")
+    let reach = g.planets[59]!
+    eq(reach.description, "Jungle World \u{00B7} Tiny \u{00B7} Standard atmosphere \u{00B7} Corrosive", "planet description in the game's words")
+    let town = reach.zones[0]
+    eq(town.typeName, "Population", "zone type 1")
+    eq(town.ratings.map(\.0), [.economy, .starport, .population, .spice, .law, .military, .government], "every nonzero rating, settled order")
+    eq(reach.zones[1].ratings.map(\.0), [.explore, .richness, .gather, .cache, .danger], "wild order")
+    eq(Rating.starport.word(5), "Good", "starport 5 is Good")
+    eq(Rating.population.word(4), "Settlement", "population 4 is Settlement")
+    eq(Rating.danger.word(9), "Dangerous", "danger 9 is Dangerous")
+    eq(Rating.economy.word(30), "Legendary", "past the end: the last word")
+    eq(g.quality(.economy, 3), .poor, "economy 3 is poor next to the others")
+    eq(g.quality(.economy, 14), .good, "economy 14 is good")
+    eq(g.quality(.danger, 9), .bad, "danger 9 is bad")
+    eq(g.quality(.danger, 1), .good, "danger 1 is good")
+    eq(g.quality(.law, 8), .high, "law is neither good nor bad")
+    eq(g.search("swamp").map(\.name), ["Test Reach"], "search finds a planet by a zone's name")
+    eq(g.search("other").map(\.name), ["Other Rock"], "search by planet name")
+
+    var intel = PlaceIntel()
+    intel.rumors = [PlaceIntel.Rumor(scope: .zone, placeId: 84, type: 18, turnEnding: 670),
+                    PlaceIntel.Rumor(scope: .quadrant, placeId: 45, type: 2, turnEnding: 700)]
+    intel.contacts = [PlaceIntel.Contact(id: 3, name: "Test Merchant", kind: 12, zoneId: 84, factionId: 0, rep: 20, influence: 55)]
+    intel.landedPlanets = [59]
+    var names = Names()
+    names.factions = [0: "Independents", 1: "De Valtos Syndicate", 2: "Cadar Syndicate"]
+    let f = PlaceFormatter(galaxy: g, names: names, intel: intel,
+                           standings: [0: Standing(factionId: 0, rep: 15), 1: Standing(factionId: 1, rank: 4, wanted: 1)],
+                           conflicts: [Conflict(id: 1, factionA: 1, factionB: 2, turnStarted: 10, turnEnding: 700, type: 3)],
+                           contactKinds: [12: "Merchant"], turn: 650)
+    let card = f.card(for: reach)
+    check(card.landed, "landed on it")
+    eq(card.zones[0].subtitle, "Indie Population", "labelled like the game")
+    eq(card.zones[0].stats.first, StatChip(label: "Economy", value: 3, word: "Below Average", quality: .poor), "economy chip")
+    eq(card.zones[0].notes.map(\.text), ["You: Rep 15", "Rumor: Spice Festival (20 days left)", "Test Merchant: Merchant, Rep 20, Influence 55"],
+       "standing, rumor, contact")
+    let rock = f.card(for: g.planets[60]!)
+    eq(rock.zones[0].notes.map(\.kind), [.wanted, .conflict], "wanted, and the owner's conflict")
+    eq(rock.zones[0].notes.last?.text, "Spy War against Cadar (50 days left)", "conflict note")
+    eq(f.quadrantNotes(45).map(\.text), ["Rumor: Heavy Patrols (50 days left)"], "quadrant rumors")
+}
+
 // MARK: - Run
 
 do {
@@ -490,6 +672,8 @@ do {
     try testWatcher()
     try testStatuses()
     try testFiltersAndSettings()
+    try testLogModel()
+    try testPlaces()
     try testAgainstInstalledGame()
 } catch {
     failures += 1

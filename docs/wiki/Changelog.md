@@ -1,5 +1,12 @@
 # Changelog
 
+## Conflict Watch 0.2.0 (2026-12-13)
+
+- **Event log** (⌃⌥L or the menu): the whole campaign's log in a floating panel over the game. Lines grouped by day, coloured and weighted by kind; conflict lines as cards with the factions, kind, winner, how long it lasted and the live score; starts and ends linked; conflicts the game's log missed filled in. Kind chips (⌥-click for one kind), views (Headlines, Since I last looked, Wars & alliances, My captain, My factions, Everything), faction and day filters, search, a "new since you last looked" divider, and a "↓ N new" button that never moves the view.
+- **Zone details**: every planet in the quadrant you're in, or any you pick or search for, with every zone rating in the game's own words, coloured by how it compares across the galaxy, plus your standing with the owner, the owner's conflicts, and the rumors and contacts you know there.
+- The panel never takes the keyboard from the game except for search (Return or Esc gives it back), hides when you switch away from the game, remembers its place, and has an opacity option.
+- Conflict kinds use the game's exact numbering; faction names match the log's flipped and short forms.
+
 ## Conflict Watch 0.1.0 (2026-12-12)
 
 First version.

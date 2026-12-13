@@ -1,44 +1,26 @@
 # Roadmap
 
-What's planned, roughly in order. Ideas are welcome on the [issue tracker](https://github.com/joohk/stf-qol/issues/new/choose).
+Every mod here has to work inside the game, with the game's own screens. Ideas are welcome on the [issue tracker](https://github.com/joohk/stf-qol/issues/new/choose).
 
-## Done in 0.2.0
+## Researching: faction conflicts you can't miss
 
-- **[An event log you can scroll](Event-Log.md)**, with colours, kinds, filters, views, search and "new since you last looked".
-- **[Zone details](Zone-Details.md)**: every rating of every zone, which the game's tooltip doesn't show.
+A conflict starting or ending today is one line in the bottom-right event log. The goal is for the game itself to make it obvious: one of its own story pop-ups when a war starts or ends, saying who is fighting, what kind of conflict it is and who won.
 
-## Conflicts pane
+What's being checked first:
 
-Every active conflict and alliance on screen at a glance, as a third tab of the companion panel: the two sides, the kind, both scores, days left, the quadrant, and your standing with each side. Sortable, and filterable to the factions you have ties to. Today the same list is under the menu's **Active conflicts**, and each conflict has a card in the event log.
+- how the game's Mods build loads a mod's `data.sql` and when it runs;
+- how the game's story events ("blocks") are triggered, and whether one can fire when a conflict starts or ends;
+- whether the game's pop-ups can show the names involved, or only fixed text.
 
-## Event log, next steps
+## Not possible in-game
 
-- A **"near me"** filter (lines about the quadrant you're in).
-- **Saved views** of your own, next to the built-in ones.
-- A full **archive** of the log kept by Conflict Watch, in case the game ever trims old lines, and to keep lines a restored save rolled back.
-- Folding a contact's move and the influence line that comes with it into one line.
+These are fixed in the game's code rather than its data, so the game's mod system can't change them:
 
-## The event log's data
+- **More lines in the planet tooltip.** Each line is a fixed sentence in the game's code with room for two or three ratings ("Trade Law: %d  Starport: %d"). The other ratings exist in the game's data, but the tooltip can't show them.
+- **A scrollable event log.** How the bottom-right log behaves is part of the game's code.
 
-The save keeps every line the game has logged (in a 650-day test campaign, none had been trimmed), in two logs, each line tagged with its day and a category number. The categories seen so far:
+Doing these anyway would mean patching or injecting code into the game, which this project doesn't do.
 
-| Log | Category | What it holds |
-|---|---|---|
-| Galaxy news | 1 | A rumor has ended |
-| Galaxy news | 3 | A conflict has begun |
-| Galaxy news | 4 | A conflict has ended, and who won |
-| Galaxy news | 5 | A contact's influence grows |
-| Galaxy news | 7 | Contacts' moves: festivals, embargoes and the like |
-| Galaxy news | 8 | Galaxy-wide story events |
-| Captain's log | 4 | Exploration firsts |
-| Captain's log | 6 | Trade permits |
-| Captain's log | 7 | Military promotions |
-| Captain's log | 8 | Recruits |
-| Captain's log | 9 | Crew traits |
-| Captain's log | 10 | Story meetings |
+## Removed
 
-More categories will turn up as campaigns go on; the log shows them labelled with their number until they're named.
-
-## Later
-
-- Windows support (the save reading is portable; the windows aren't yet).
+- **Conflict Watch**, a Mac companion app that showed conflict toasts, a scrollable event log and zone details in its own windows, was removed on 2026-12-13: this project is in-game mods only. It's still in the repository's history.

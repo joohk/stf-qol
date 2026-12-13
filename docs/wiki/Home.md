@@ -1,35 +1,17 @@
 # stf-qol
 
-Quality-of-life mods and companion tools for **Star Traders: Frontiers**, made by a player for players.
+Quality-of-life mods for **Star Traders: Frontiers**, made by a player for players, and made to run **inside the game**: through the game's own mod support (its Mods build and Steam Workshop), with the game's own screens, pop-ups and log. No overlays, no external apps, no patched game files.
 
-## The mods
+## Status
 
-| Mod | What it does | Status |
-|---|---|---|
-| [Conflict Watch](Conflict-Watch.md) | Toasts over the game when faction conflicts and alliances start or end, with who, what, where, how long, who won, and your ties to each side | 0.2.0, macOS |
-| [Event Log](Event-Log.md) | The whole campaign's log, scrollable, coloured by kind, with filters, search and "new since you last looked" (part of Conflict Watch) | 0.2.0, macOS |
-| [Zone Details](Zone-Details.md) | Every rating of every zone in the game's words, compared with the galaxy, plus your standing, conflicts, rumors and contacts there (part of Conflict Watch) | 0.2.0, macOS |
+Nothing to install yet. The first mod being worked out is about **faction conflicts**: a war starting or ending is a single line in the event log today, easy to miss. The [Roadmap](Roadmap.md) tracks what's being researched and what turned out not to be possible in-game.
 
-## Start here
+## Pages
 
-- [Getting Started](Getting-Started.md): what you need (the game's Mods build, macOS 13+), installing, and the first run.
-- [Conflict Watch](Conflict-Watch.md): every toast, option and menu item.
-- [Event Log](Event-Log.md) and [Zone Details](Zone-Details.md): the companion panel (⌃⌥L).
-- [FAQ](FAQ.md): the regular build, achievements, Windows, toasts not showing.
-- [Roadmap](Roadmap.md): what's planned next.
-- [How It Works](How-It-Works.md): what is read from your save, and what isn't.
-- [For Modders](For-Modders.md): building, testing, the save format, publishing.
+- [Roadmap](Roadmap.md): what's being worked on, and what can't be done in-game.
+- [FAQ](FAQ.md): the Mods build, what mods can and can't change.
+- [For Modders](For-Modders.md): the game's data, the repo, publishing.
 - [Changelog](Changelog.md)
-
-![A new Solar War](images/toast-conflict-started.png)
-
-![The event log](images/panel-event-log.png)
-
-## Coming next
-
-- **A conflicts pane:** every active conflict, its score, days left and your standing with both sides, in the companion panel.
-
-See the [Roadmap](Roadmap.md).
 
 Ideas and bug reports are welcome on the [issue tracker](https://github.com/joohk/stf-qol/issues/new/choose).
 

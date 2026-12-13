@@ -5,38 +5,28 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting! In the Conflict Watch menu choose **Copy diagnostics for a bug report** and paste it below. It says what the app could read, without your save's contents or your user name. Please don't attach your save file: it holds your captain and crew.
-  - type: dropdown
+        Thanks for reporting! Please don't attach your save file: it holds your captain and crew. Screenshots are welcome.
+  - type: input
     id: mod
     attributes:
-      label: Which mod
-      options:
-        - Conflict Watch
-    validations:
-      required: true
-  - type: input
-    id: version
-    attributes:
-      label: Version
-      description: From the menu's first line, or the release you downloaded.
-      placeholder: "0.1.0"
+      label: Which mod, and its version
+      placeholder: "Name 0.1.0"
     validations:
       required: true
   - type: textarea
     id: what
     attributes:
       label: What happened
-      description: What you saw, and what you expected instead. A screenshot of the toast or the game's conflicts screen helps.
+      description: What you saw, and what you expected instead.
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
       label: How to make it happen
-      description: As far as you know (what you were doing in game, which option you changed).
+      description: As far as you know (what you were doing in the game).
   - type: textarea
-    id: diagnostics
+    id: mods
     attributes:
-      label: Diagnostics
-      description: Paste from "Copy diagnostics for a bug report".
-      render: text
+      label: Other mods
+      description: The other Workshop mods you have enabled.

@@ -39,6 +39,7 @@ Run the binary inside the app (`"dist/Conflict Watch.app/Contents/MacOS/Conflict
 | `--render-sample DIR` | Draws the sample toasts into PNG files in `DIR` and quits (the wiki's pictures). `--names-from SAVEDIR` takes faction names from that folder's map, or the installed game's |
 | `--save-dir DIR` | Watches another folder |
 | `--demo` | Shows the sample toasts at launch |
+| `--open-panel [zones]` | Opens the event log (or zone details) at launch |
 
 To see real toasts without playing, make a fixture save and change it step by step:
 

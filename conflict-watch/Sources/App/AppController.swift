@@ -67,7 +67,12 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, LogV
         applyHotKey()
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(appActivated(_:)),
                                                           name: NSWorkspace.didActivateApplicationNotification, object: nil)
-        if settings.panelOpen { showPanel() }
+        if let i = arguments.firstIndex(of: "--open-panel") {
+            let tab = i + 1 < arguments.count && arguments[i + 1] == "zones" ? "zones" : "log"
+            showPanel(tab: tab)
+        } else if settings.panelOpen {
+            showPanel()
+        }
 
         if arguments.contains("--demo") {
             showTestToasts()

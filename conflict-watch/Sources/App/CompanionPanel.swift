@@ -12,24 +12,28 @@ final class CompanionPanel: NSPanel, NSWindowDelegate {
     private let body = NSView()
     private let status = NSTextField(labelWithString: "")
 
-    init() {
+    /// `remembersFrame`: off for the off-screen renders, so they don't move the real panel.
+    init(remembersFrame: Bool = true) {
         let screen = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
         let size = NSSize(width: 540, height: min(760, screen.height - 80))
         let frame = NSRect(x: screen.maxX - size.width - 24, y: screen.maxY - size.height - 40, width: size.width, height: size.height)
         super.init(contentRect: frame, styleMask: [.titled, .closable, .resizable, .utilityWindow, .hudWindow, .nonactivatingPanel],
                    backing: .buffered, defer: false)
         title = "Conflict Watch"
+        // Set before the level: making it a floating panel resets the level to .floating.
+        isFloatingPanel = true
         level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.statusWindow)) + 1)
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
         becomesKeyOnlyIfNeeded = true
-        isFloatingPanel = true
         appearance = NSAppearance(named: .darkAqua)
         minSize = NSSize(width: 440, height: 380)
         delegate = self
-        setFrameAutosaveName("ConflictWatchCompanion")
-        if !NSScreen.screens.contains(where: { $0.visibleFrame.intersects(self.frame) }) { setFrame(frame, display: false) }
+        if remembersFrame {
+            setFrameAutosaveName("ConflictWatchCompanion")
+            if !NSScreen.screens.contains(where: { $0.visibleFrame.intersects(self.frame) }) { setFrame(frame, display: false) }
+        }
 
         let content = NSView()
         content.wantsLayer = true

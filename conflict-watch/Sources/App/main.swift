@@ -6,6 +6,7 @@ import AppKit
 //   --demo                  show the sample toasts once at launch
 //   --render-sample DIR     write the sample toasts as PNG files into DIR and quit (nothing is shown on screen)
 //   --print-status          read the save once, print the status and the active conflicts, and quit
+//   --open-panel [zones]    open the event log (or zone details) at launch
 
 let arguments = CommandLine.arguments
 
@@ -99,7 +100,7 @@ if let i = arguments.firstIndex(of: "--render-panel"), i + 1 < arguments.count {
     try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
     guard let u = readOnce(saveDirArgument()), let snap = u.snapshot else { print("No save read."); exit(1) }
     let entries = LogBook.build(lines: u.allLines, snapshot: snap, names: u.names, types: u.types)
-    let panel = CompanionPanel()
+    let panel = CompanionPanel(remembersFrame: false)
     panel.setFrame(NSRect(x: 0, y: 0, width: 540, height: 760), display: false)
     var marker = ReadMarker.upTo(entries, seenCount: 0)
     if let lastSys = entries.last(where: { $0.table == "SystemLog" })?.id { marker.ids["SystemLog"] = max(0, lastSys - 3) }

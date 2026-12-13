@@ -122,11 +122,11 @@ if let i = args.firstIndex(of: "--fixture-step"), i + 2 < args.count, let step =
     let sql: String
     switch step {
     case 1: sql = """
-        INSERT INTO GameConflict (_id, factionId, factionId2, turnStarted, turnEnding, conflictType, factionScore, factionScore2, regionId, gameContactId, factionScorePlayer, factionScore2Player, blockId) VALUES (1, 1, 2, \(next), \(next + 60), 5, 0, 0, 11, 55, 0, 0, 0);
+        INSERT INTO GameConflict (_id, factionId, factionId2, turnStarted, turnEnding, conflictType, factionScore, factionScore2, regionId, gameContactId, factionScorePlayer, factionScore2Player, blockId) VALUES (1, 1, 2, \(next), \(next + 60), 4, 0, 0, 11, 55, 0, 0, 0);
         INSERT INTO SystemLog (gameTurn, logEntry) VALUES (\(next), 'Alpha Combine and Beta League have begun a Solar War Conflict.');
         """
     case 2: sql = "UPDATE GameConflict SET factionScore = 90, factionScore2 = 140, factionScorePlayer = 12 WHERE _id = 1; DELETE FROM GameConflict WHERE _id = 1;"
-    case 3: sql = "INSERT INTO GameConflict (_id, factionId, factionId2, turnStarted, turnEnding, conflictType) VALUES (2, 3, 4, \(next), -1, 7);"
+    case 3: sql = "INSERT INTO GameConflict (_id, factionId, factionId2, turnStarted, turnEnding, conflictType) VALUES (2, 3, 4, \(next), -1, 6);"
     case 4: sql = "UPDATE GameConflict SET turnEnding = turnEnding + 30 WHERE turnEnding >= 0;"
     default: print("steps are 1 to 4"); exit(2)
     }
@@ -187,29 +187,67 @@ func kind(_ r: SaveFiles.CopyResult) -> String {
 // MARK: - Conflict kinds
 
 func testConflictTypes() {
-    eq(ConflictTypes.startedKind(in: "Alpha Combine and Beta League have begun a Solar War Conflict.", a: "Alpha Combine", b: "Beta League"),
+    let n = fixtureNames()
+    eq(ConflictTypes.startedKind(in: "Alpha Combine and Beta League have begun a Solar War Conflict.", a: 1, b: 2, names: n),
        "Solar War", "kind from a start line")
-    eq(ConflictTypes.startedKind(in: "Beta League and Alpha Combine have begun a Trade Ban Conflict.", a: "Alpha Combine", b: "Beta League"),
+    eq(ConflictTypes.startedKind(in: "Beta League and Alpha Combine have begun a Trade Ban Conflict.", a: 1, b: 2, names: n),
        "Trade Ban", "names in the other order")
-    eq(ConflictTypes.startedKind(in: "Alpha Combine and Beta League have begun an Influence Conflict.", a: "Alpha Combine", b: "Beta League"),
+    eq(ConflictTypes.startedKind(in: "Alpha Combine and Beta League have begun an Influence Conflict.", a: 1, b: 2, names: n),
        "Influence", "'an' before a vowel")
-    eq(ConflictTypes.startedKind(in: "Alpha Combine and Gamma Union have begun a Spy War Conflict.", a: "Alpha Combine", b: "Beta League"),
+    eq(ConflictTypes.startedKind(in: "Alpha Combine and Gamma Union have begun a Spy War Conflict.", a: 1, b: 2, names: n),
        nil, "other factions don't match")
+
+    // The log shortens some names: "Steel Song" for "Steel Song Clan".
+    var game = Names()
+    game.factions = [5: "Clan Javat", 6: "Steel Song Clan", 12: "Council of Factions"]
+    eq(game.variants(6), ["Steel Song Clan", "Steel Song"], "trailing title word dropped")
+    eq(game.variants(5), ["Clan Javat", "Javat"], "leading title word dropped")
+    eq(game.variants(12), ["Council of Factions"], "no short form when there's no title word")
+    eq(ConflictTypes.startedKind(in: "Clan Javat and Steel Song have begun a Trade War Conflict.", a: 5, b: 6, names: game),
+       "Trade War", "short names match")
+    let endLine = LogLine(table: "SystemLog", id: 9, turn: 494,
+                          text: "The economic pressure exerted by Steel Song has defeated Clan Javat in a Trade War Conflict.")
+    eq(ConflictTypes.gameLogLine(for: Conflict(id: 3, factionA: 5, factionB: 6, turnStarted: 39, turnEnding: 494, type: 2),
+                                 in: [endLine], names: game), endLine.text, "an end line with a short name is found")
+
     eq(ConflictTypes.family(ofName: "Solar War"), .war, "Solar War is a war")
     eq(ConflictTypes.family(ofName: "Trade War"), .trade, "Trade War is trade")
     eq(ConflictTypes.family(ofName: "Duel of Assassins"), .covert, "duels are covert")
     eq(ConflictTypes.family(ofName: "Trade Alliance"), .alliance, "Trade Alliance is an alliance, not trade")
+    eq(ConflictTypes().name(3), "Spy War", "3 is Spy War (confirmed in a save)")
+    eq(ConflictTypes().name(4), "Solar War", "4 is Solar War (confirmed in a save)")
+    eq(ConflictTypes().name(7), "Duel of Assassins", "7 is Duel of Assassins (confirmed in a save)")
     eq(ConflictTypes().name(99), "Conflict type 99", "unknown numbers are named plainly")
 
     var t = ConflictTypes()
     let c = Conflict(id: 1, factionA: 1, factionB: 2, turnStarted: 5, turnEnding: 50, type: 9)
     let line = LogLine(table: "SystemLog", id: 3, turn: 5, text: "Beta League and Alpha Combine have begun a Blood Feud Conflict.")
-    check(t.learn(from: [line], newConflicts: [c], names: fixtureNames()), "learns a new kind")
+    check(t.learn(from: [line], conflicts: [c], names: n), "learns a new kind")
     eq(t.name(9), "Blood Feud", "learned name used")
-    check(!t.learn(from: [line], newConflicts: [c], names: fixtureNames()), "learning the same thing again changes nothing")
+    check(!t.learn(from: [line], conflicts: [c], names: n), "learning the same thing again changes nothing")
+    let older = LogLine(table: "SystemLog", id: 1, turn: 2, text: "Alpha Combine and Beta League have begun a Trade Ban Conflict.")
+    var v = ConflictTypes()
+    check(!v.learn(from: [older], conflicts: [c], names: n), "a line from another day is about another conflict")
     let twin = Conflict(id: 2, factionA: 2, factionB: 1, turnStarted: 5, turnEnding: 50, type: 10)
     var u = ConflictTypes()
-    check(!u.learn(from: [line], newConflicts: [c, twin], names: fixtureNames()), "two new conflicts between one pair: ambiguous, skipped")
+    check(!u.learn(from: [line], conflicts: [c, twin], names: n), "two conflicts between one pair on one day: ambiguous, skipped")
+}
+
+/// Conflicts already running when Conflict Watch first reads a campaign are named from the save's log history.
+func testHistoryLearning() throws {
+    let dir = tmpRoot + "/history"
+    let f = try Fixture(dir: dir, turn: 300)
+    try f.write("""
+        INSERT INTO SystemLog (gameTurn, logEntry) VALUES (100, 'Alpha Combine and Beta League have begun a Trade Ban Conflict.');
+        INSERT INTO SystemLog (gameTurn, logEntry) VALUES (250, 'Alpha Combine and Beta League have begun a Blood Feud Conflict.');
+        INSERT INTO GameConflict (factionId, factionId2, turnStarted, turnEnding, conflictType) VALUES (1, 2, 250, 400, 9);
+        """)
+    let w = Watcher(saveDir: dir, types: ConflictTypes(), tempDir: tmpRoot + "/history-tmp")
+    let u = w.check()
+    eq(u?.baseline, .firstRead, "first read")
+    eq(u?.events.count, 0, "no toasts for what was already running")
+    check(u?.learnedTypes == true, "learned from the history")
+    eq(u?.types.name(9), "Blood Feud", "named from the line on its start day, not the older one")
 }
 
 // MARK: - The watcher, end to end
@@ -289,7 +327,7 @@ func testWatcher() throws {
 
     // An alliance with no end, and a kind learned from the log.
     try f.write("""
-        INSERT INTO GameConflict (factionId, factionId2, turnStarted, turnEnding, conflictType) VALUES (3, 4, 131, -1, 7);
+        INSERT INTO GameConflict (factionId, factionId2, turnStarted, turnEnding, conflictType) VALUES (3, 4, 131, -1, 6);
         INSERT INTO GameConflict (factionId, factionId2, turnStarted, turnEnding, conflictType) VALUES (2, 3, 131, 190, 12);
         INSERT INTO SystemLog (gameTurn, logEntry) VALUES (131, 'Beta League and Gamma Union have begun a Blood Feud Conflict.');
         UPDATE GameData SET turn = 131;
@@ -306,10 +344,10 @@ func testWatcher() throws {
     eq(f2.content(for: u!.events[1], detail: .full, includeGameLog: true).accent, .covert, "learned kind picks its colour")
 
     // A row id reused for a different pair is an end plus a start.
-    let reusedId = u!.snapshot!.conflicts.values.first { $0.type == 7 }!.id
+    let reusedId = u!.snapshot!.conflicts.values.first { $0.type == 6 }!.id
     try f.write("""
         DELETE FROM GameConflict WHERE _id = \(reusedId);
-        INSERT INTO GameConflict (_id, factionId, factionId2, turnStarted, turnEnding, conflictType) VALUES (\(reusedId), 1, 4, 132, 170, 5);
+        INSERT INTO GameConflict (_id, factionId, factionId2, turnStarted, turnEnding, conflictType) VALUES (\(reusedId), 1, 4, 132, 170, 4);
         UPDATE GameData SET turn = 132;
         """)
     eq(w.check()?.events.map(\.kind), [.ended, .started], "reused id: end, then start")
@@ -321,7 +359,7 @@ func testWatcher() throws {
     eq(u?.events.count, 0, "no events across a reset")
 
     // Another campaign in the same slot.
-    try f.write("INSERT INTO GameConflict (factionId, factionId2, turnStarted, turnEnding, conflictType) VALUES (1, 2, 41, 90, 5); UPDATE GameData SET characterId = 8, turn = 41;")
+    try f.write("INSERT INTO GameConflict (factionId, factionId2, turnStarted, turnEnding, conflictType) VALUES (1, 2, 41, 90, 4); UPDATE GameData SET characterId = 8, turn = 41;")
     u = w.check()
     eq(u?.baseline, .otherCampaign, "new captain is another campaign")
     eq(u?.events.count, 0, "no events for another campaign")
@@ -358,8 +396,8 @@ func testStatuses() throws {
 func testFiltersAndSettings() throws {
     let types = ConflictTypes()
     let standings = [1: Standing(factionId: 1, rep: 300), 2: Standing(factionId: 2, rank: 2)]
-    let noTies = ConflictEvent(kind: .started, conflict: Conflict(id: 1, factionA: 1, factionB: 3, turnStarted: 1, turnEnding: 9, type: 5), turn: 1)
-    let tied = ConflictEvent(kind: .started, conflict: Conflict(id: 2, factionA: 2, factionB: 3, turnStarted: 1, turnEnding: 9, type: 5), turn: 1)
+    let noTies = ConflictEvent(kind: .started, conflict: Conflict(id: 1, factionA: 1, factionB: 3, turnStarted: 1, turnEnding: 9, type: 4), turn: 1)
+    let tied = ConflictEvent(kind: .started, conflict: Conflict(id: 2, factionA: 2, factionB: 3, turnStarted: 1, turnEnding: 9, type: 4), turn: 1)
     var s = Settings()
     check(EventFilter.shouldShow(noTies, types: types, standings: standings, settings: s), "all factions by default")
     s.filter = .withStanding
@@ -397,7 +435,7 @@ func testFiltersAndSettings() throws {
     eq(settings.learnedTypeMap, [3: "Trade War"], "learned names map")
 
     let level = EventFormatter(names: fixtureNames(), types: types)
-        .content(for: ConflictEvent(kind: .ended, conflict: Conflict(id: 9, factionA: 1, factionB: 2, turnStarted: 1, turnEnding: 9, type: 5, scoreA: 30, scoreB: 30), turn: 9),
+        .content(for: ConflictEvent(kind: .ended, conflict: Conflict(id: 9, factionA: 1, factionB: 2, turnStarted: 1, turnEnding: 9, type: 4, scoreA: 30, scoreB: 30), turn: 9),
                  detail: .compact, includeGameLog: false)
     eq(level.subtitle, "Alpha Combine and Beta League ended level (30 each)", "a draw")
 
@@ -448,6 +486,7 @@ func testAgainstInstalledGame() throws {
 do {
     try testSaveFiles()
     testConflictTypes()
+    try testHistoryLearning()
     try testWatcher()
     try testStatuses()
     try testFiltersAndSettings()

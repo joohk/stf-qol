@@ -74,7 +74,7 @@ When many things change at once (after a long jump, say), Conflict Watch shows t
 
 ## Conflict kinds
 
-The save stores each conflict's kind as a number. Conflict Watch starts with the kinds in the order the game lists them, and when the game's log names a new conflict's kind ("X and Y have begun a Trade War Conflict.") it learns the name for that number and uses it from then on. **Toast options > Forget conflict names learned from the log** resets that. If a toast ever says "Conflict type 9", the game used a number Conflict Watch hasn't seen named yet; it will learn it from the next start, and an [issue](https://github.com/joohk/stf-qol/issues/new/choose) with the diagnostics helps.
+The save stores each conflict's kind as a number. Conflict Watch knows the game's numbering, and it also reads the names the game's log gives ("X and Y have begun a Trade War Conflict.") for every conflict in your save, so a kind it didn't know is named as soon as one appears. **Toast options > Forget conflict names learned from the log** resets that. If a toast ever says "Conflict type 9", the game used a number Conflict Watch hasn't seen named yet; it will learn it from the next start, and an [issue](https://github.com/joohk/stf-qol/issues/new/choose) with the diagnostics helps.
 
 ## Known limits
 

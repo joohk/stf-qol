@@ -8,4 +8,5 @@
 - [FAQ](FAQ.md)
 - [How It Works](How-It-Works.md)
 - [For Modders](For-Modders.md)
+- [Roadmap](Roadmap.md)
 - [Changelog](Changelog.md)

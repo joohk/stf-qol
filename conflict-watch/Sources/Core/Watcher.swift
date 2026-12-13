@@ -115,11 +115,14 @@ final class Watcher {
                 namesFor = stamp.path
             }
             let previous = lastSnapshot
-            let (snapshot, lines) = try SnapshotReader.read(db, savePath: stamp.path, cursor: previous?.logCursor)
+            let read = try SnapshotReader.read(db, savePath: stamp.path, cursor: previous?.logCursor)
+            let snapshot = read.snapshot
             let baseline = ConflictDiff.baseline(old: previous, new: snapshot)
             var events = ConflictDiff.events(old: previous, new: snapshot)
-            let started = events.filter { $0.kind == .started }.map(\.conflict)
-            let learned = types.learn(from: lines, newConflicts: started, names: names)
+            // Learn kind names from every start line in the save, so conflicts already running are named right too.
+            let learned = types.learn(from: read.startLines, conflicts: Array(snapshot.conflicts.values), names: names)
+            // Only lines new since the last read belong to this read's events.
+            let lines = baseline == nil ? read.newLines : []
             for i in events.indices {
                 events[i].gameLog = ConflictTypes.gameLogLine(for: events[i].conflict, in: lines, names: names)
             }

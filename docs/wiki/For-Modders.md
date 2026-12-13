@@ -62,11 +62,9 @@ See [How It Works](How-It-Works.md#what-it-reads) for the tables and columns rea
 - The game commits often and uses a rollback journal in persist mode: `game_N.db-journal` usually exists with a zeroed header. A non-zero header means a write is in progress.
 - Conflicts and alliances share `GameConflict`. A row is deleted when its conflict ends. `turnEnding` is -1 when there's no set end.
 - `GameConflict.regionId` matches `MapQuadrant.regionId` of an active quadrant (`active = 1`).
-
-### Not yet confirmed in game
-
-- The numbering of conflict kinds (the defaults, see [How It Works](How-It-Works.md#names-of-conflict-kinds)). The learning from log lines covers it either way.
-- Which log table the game writes conflict starts and ends to (all three are read).
+- Conflict kinds: 3 Spy War, 4 Solar War and 7 Duel of Assassins are confirmed by matching rows to the log's start lines (same factions, same start day). 1 Trade Ban, 2 Trade War, 5 Alliance and 6 Trade Alliance follow the game's own ordering and are still to be confirmed.
+- Conflict starts and ends go to `SystemLog`, with `entryTypeId` 3 (begun) and 4 (ended). The log may write a faction's name without its title word ("Steel Song" for "Steel Song Clan").
+- The save keeps the whole log (`SystemLog` for galaxy news, `CaptainsLog` for your own); `ShipsLog` and `CrewLog` were empty in a 650-day campaign. The categories seen so far are listed on the [Roadmap](Roadmap.md#an-event-log-you-can-scroll).
 
 ## Privacy guard
 

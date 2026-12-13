@@ -11,11 +11,11 @@ enum SampleToasts {
         let quadrant = names.quadrants.keys.sorted().first ?? 0
         let day = 1200
 
-        let war = Conflict(id: 900_001, factionA: f1, factionB: f2, turnStarted: day, turnEnding: day + 60, type: 5,
+        let war = Conflict(id: 900_001, factionA: f1, factionB: f2, turnStarted: day, turnEnding: day + 60, type: 4,
                            regionId: quadrant)
-        let trade = Conflict(id: 900_002, factionA: f3, factionB: f1, turnStarted: day - 75, turnEnding: day, type: 3,
+        let trade = Conflict(id: 900_002, factionA: f3, factionB: f1, turnStarted: day - 75, turnEnding: day, type: 2,
                              scoreA: 210, scoreB: 145, playerScoreA: 18)
-        let alliance = Conflict(id: 900_003, factionA: f2, factionB: f3, turnStarted: day, turnEnding: -1, type: 7)
+        let alliance = Conflict(id: 900_003, factionA: f2, factionB: f3, turnStarted: day, turnEnding: -1, type: 6)
 
         let snapshot = Snapshot(
             saveKey: "sample", turn: day, playerRegion: quadrant,

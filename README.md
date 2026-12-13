@@ -19,7 +19,7 @@ Faction conflicts start and end with one line in the event log, easy to miss mid
 
 It needs **macOS 13 or later** and the game's **Mods build** (the moddable version of Star Traders: Frontiers that Steam offers next to the regular one): the regular build encrypts its saves. See [Getting started](docs/wiki/Getting-Started.md).
 
-**Coming next:** a conflicts pane, so every conflict and its standing is on screen at a glance instead of behind a menu.
+**Coming next** ([roadmap](docs/wiki/Roadmap.md)): a conflicts pane, so every conflict and your standing is on screen at a glance instead of behind a menu; and an event log you can scroll back through, search and filter, since the game's own can't be scrolled.
 
 ## Install
 

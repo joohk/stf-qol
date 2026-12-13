@@ -38,7 +38,7 @@ The comparison is skipped, and the read becomes the new starting point, when Con
 
 ## Names of conflict kinds
 
-The save stores a conflict's kind as a number. Conflict Watch's defaults follow the order the game lists the kinds in (1 Duel of Assassins, 2 Trade Ban, 3 Trade War, 4 Spy War, 5 Solar War, 6 Alliance, 7 Trade Alliance). When a conflict starts, the game logs "X and Y have begun a ... Conflict."; Conflict Watch matches that line to the new row and remembers the name for that number. Learned names win over the defaults.
+The save stores a conflict's kind as a number: 1 Trade Ban, 2 Trade War, 3 Spy War, 4 Solar War, 5 Alliance, 6 Trade Alliance, 7 Duel of Assassins. (3, 4 and 7 are confirmed against a campaign's log; the rest follow the order the game lists its kinds in.) When a conflict starts, the game logs "X and Y have begun a ... Conflict." on its start day. Conflict Watch matches each such line in the save, old or new, to the conflict between those two factions that started that day, and remembers the name for that number; learned names win over the defaults. The log sometimes shortens a faction's name ("Steel Song" for "Steel Song Clan"), and the matching allows for that.
 
 ## Days
 

@@ -4,9 +4,17 @@ import Foundation
 enum SnapshotReader {
     static let logTables = ["SystemLog", "CaptainsLog", "ShipsLog"]
 
+    struct Result {
+        var snapshot: Snapshot
+        /// Log lines newer than the cursor passed in (none without a cursor).
+        var newLines: [LogLine]
+        /// Every "... have begun a ... Conflict." line the save holds, old or new, to learn the names of conflict kinds.
+        var startLines: [LogLine]
+    }
+
     /// Reads a snapshot. `cursor` is the previous snapshot's log cursor: lines newer than it are returned.
-    /// Without one (the first read of a campaign) no lines are returned, only the cursor.
-    static func read(_ db: SQLiteDB, savePath: String, cursor: [String: Int]?) throws -> (Snapshot, [LogLine]) {
+    /// Without one (the first read of a campaign) no new lines are returned, only the cursor.
+    static func read(_ db: SQLiteDB, savePath: String, cursor: [String: Int]?) throws -> Result {
         guard db.tableExists("GameData"), db.tableExists("GameConflict") else {
             throw SQLiteError(description: "not a Star Traders: Frontiers save (no GameData or GameConflict table)")
         }
@@ -41,9 +49,16 @@ enum SnapshotReader {
 
         var newCursor: [String: Int] = [:]
         var lines: [LogLine] = []
+        var startLines: [LogLine] = []
         for table in logTables where db.tableExists(table) {
             let maxId = try db.query("SELECT MAX(_id) AS m FROM \(table)").first?["m"]?.int ?? 0
             newCursor[table] = maxId
+            let starts = try db.query(
+                "SELECT _id, gameTurn, logEntry FROM \(table) WHERE logEntry LIKE '% have begun a%' ORDER BY _id DESC LIMIT 2000")
+            for row in starts {
+                guard let id = row["_id"]?.int, let text = row["logEntry"]?.string else { continue }
+                startLines.append(LogLine(table: table, id: id, turn: row["gameTurn"]?.int ?? -1, text: text))
+            }
             guard let since = cursor?[table], maxId > since else { continue }
             let rows = try db.query(
                 "SELECT _id, gameTurn, logEntry FROM \(table) WHERE _id > ? ORDER BY _id LIMIT 500", [.int(Int64(since))])
@@ -62,7 +77,7 @@ enum SnapshotReader {
             contactNames: contactNames,
             logCursor: newCursor
         )
-        return (snapshot, lines)
+        return Result(snapshot: snapshot, newLines: lines, startLines: startLines)
     }
 
     /// Faction and quadrant names from a galaxy map database (map_<n>.db in the save folder, or the Mods build's

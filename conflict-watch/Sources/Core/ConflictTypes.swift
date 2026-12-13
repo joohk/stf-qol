@@ -6,18 +6,18 @@ enum ConflictFamily: String {
 
 /// Names for the save's conflictType numbers.
 ///
-/// The defaults list the kinds in the order the game itself lists them. Which number goes with which name hasn't
-/// been confirmed against a live save yet, so when the game's own log names a new conflict's kind, that name is
-/// learned and wins from then on (see `learn`).
+/// 3, 4 and 7 were confirmed against a live save, by matching each conflict's start day to the game's
+/// "... have begun a <Kind> Conflict." log line. The others follow the order the game lists its kinds in, which those
+/// three fit. Whenever the game's log names a conflict's kind, that name is learned and wins (see `learn`).
 struct ConflictTypes: Equatable {
     static let defaults: [Int: String] = [
-        1: "Duel of Assassins",
-        2: "Trade Ban",
-        3: "Trade War",
-        4: "Spy War",
-        5: "Solar War",
-        6: "Alliance",
-        7: "Trade Alliance",
+        1: "Trade Ban",
+        2: "Trade War",
+        3: "Spy War",
+        4: "Solar War",
+        5: "Alliance",
+        6: "Trade Alliance",
+        7: "Duel of Assassins",
     ]
 
     var learned: [Int: String] = [:]
@@ -39,19 +39,20 @@ struct ConflictTypes: Equatable {
         return .unknown
     }
 
-    /// When a conflict starts the game logs "<A> and <B> have begun a <Kind> Conflict." Matching that line to the
-    /// new row tells us the name the game uses for the row's number. Returns true when something new was learned.
+    /// When a conflict starts the game logs "<A> and <B> have begun a <Kind> Conflict." on its start day. Matching such
+    /// lines to the conflicts in the save (same two factions, same start day) tells us the name the game uses for each
+    /// row's number. Works on new lines and on the save's older history alike. Returns true when something was learned.
     @discardableResult
-    mutating func learn(from lines: [LogLine], newConflicts: [Conflict], names: Names) -> Bool {
+    mutating func learn(from lines: [LogLine], conflicts: [Conflict], names: Names) -> Bool {
         var changed = false
-        for c in newConflicts {
-            // Two new conflicts between the same pair on the same day would be ambiguous: skip them.
-            let samePair = newConflicts.filter {
-                Set([$0.factionA, $0.factionB]) == Set([c.factionA, c.factionB])
+        for c in conflicts {
+            // Two conflicts between the same pair starting the same day would be ambiguous: skip them.
+            let twins = conflicts.filter {
+                Set([$0.factionA, $0.factionB]) == Set([c.factionA, c.factionB]) && $0.turnStarted == c.turnStarted
             }
-            guard samePair.count == 1 else { continue }
-            for line in lines {
-                guard let kind = Self.startedKind(in: line.text, a: names.faction(c.factionA), b: names.faction(c.factionB)) else {
+            guard twins.count == 1 else { continue }
+            for line in lines where line.turn == c.turnStarted {
+                guard let kind = Self.startedKind(in: line.text, a: c.factionA, b: c.factionB, names: names) else {
                     continue
                 }
                 if learned[c.type] != kind {
@@ -63,34 +64,72 @@ struct ConflictTypes: Equatable {
         return changed
     }
 
-    /// The kind named in a "<A> and <B> have begun a <Kind> Conflict." line, in either order of the two names.
-    static func startedKind(in text: String, a: String, b: String) -> String? {
-        for (x, y) in [(a, b), (b, a)] {
-            let prefix = "\(x) and \(y) have begun a"
-            guard text.hasPrefix(prefix) else { continue }
-            var rest = Substring(text.dropFirst(prefix.count))
-            if rest.hasPrefix("n ") {
-                rest = rest.dropFirst(2)
-            } else if rest.hasPrefix(" ") {
-                rest = rest.dropFirst(1)
-            } else {
-                continue
+    /// The kind named in a "<A> and <B> have begun a <Kind> Conflict." line about factions `a` and `b`, in either
+    /// order, whether the line uses their full names or short ones ("Steel Song" for "Steel Song Clan").
+    static func startedKind(in text: String, a: Int, b: Int, names: Names) -> String? {
+        guard let marker = text.range(of: " have begun a") else { return nil }
+        let pair = text[..<marker.lowerBound]
+        var rest = text[marker.upperBound...]
+        if rest.hasPrefix("n ") {
+            rest = rest.dropFirst(2)
+        } else if rest.hasPrefix(" ") {
+            rest = rest.dropFirst(1)
+        } else {
+            return nil
+        }
+        guard let end = rest.range(of: " Conflict") else { return nil }
+        let kind = rest[..<end.lowerBound].trimmingCharacters(in: .whitespaces)
+        guard !kind.isEmpty else { return nil }
+        // Names could contain " and ", so try every split.
+        var from = pair.startIndex
+        while let and = pair.range(of: " and ", range: from..<pair.endIndex) {
+            let x = String(pair[..<and.lowerBound])
+            let y = String(pair[and.upperBound...])
+            if (names.isFaction(x, a) && names.isFaction(y, b)) || (names.isFaction(x, b) && names.isFaction(y, a)) {
+                return kind
             }
-            guard let end = rest.range(of: " Conflict") else { continue }
-            let kind = rest[..<end.lowerBound].trimmingCharacters(in: .whitespaces)
-            if !kind.isEmpty { return kind }
+            from = and.upperBound
         }
         return nil
     }
 
-    /// The first new log line that is about this conflict: it names both factions and mentions a conflict or an
-    /// alliance. Used to show the game's own words in the toast.
+    /// The first log line about this conflict: it names both factions and mentions a conflict or an alliance. Used to
+    /// show the game's own words in the toast.
     static func gameLogLine(for c: Conflict, in lines: [LogLine], names: Names) -> String? {
-        let a = names.faction(c.factionA)
-        let b = names.faction(c.factionB)
-        return lines.first { line in
-            line.text.contains(a) && line.text.contains(b)
+        lines.first { line in
+            names.mentions(line.text, faction: c.factionA) && names.mentions(line.text, faction: c.factionB)
                 && (line.text.contains("Conflict") || line.text.contains("conflict") || line.text.contains("Alliance"))
         }?.text
+    }
+}
+
+extension Names {
+    /// Words the game sometimes leaves off a faction's name in its log ("Steel Song" for "Steel Song Clan").
+    private static let titleWords: Set<String> = ["Clan", "House", "Syndicate", "Order", "Collective"]
+
+    /// The ways the game writes a faction's name: the full name, and the name without a leading or trailing title
+    /// word when what's left is still distinctive.
+    func variants(_ id: Int) -> [String] {
+        let full = faction(id)
+        var out = [full]
+        var words = full.split(separator: " ").map(String.init)
+        if words.count > 1, let last = words.last, Self.titleWords.contains(last) {
+            words.removeLast()
+        } else if words.count > 1, let first = words.first, Self.titleWords.contains(first) {
+            words.removeFirst()
+        }
+        let short = words.joined(separator: " ")
+        if short != full, short.count >= 4 { out.append(short) }
+        return out
+    }
+
+    /// Whether `phrase` is this faction's name, full or short.
+    func isFaction(_ phrase: String, _ id: Int) -> Bool {
+        variants(id).contains(phrase.trimmingCharacters(in: .whitespaces))
+    }
+
+    /// Whether `text` names this faction, full or short.
+    func mentions(_ text: String, faction id: Int) -> Bool {
+        variants(id).contains { text.contains($0) }
     }
 }

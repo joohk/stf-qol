@@ -1,0 +1,20 @@
+# Build output
+dist/
+*.zip
+
+# Game files and saves never belong here: they're Trese Brothers' work, and saves hold your captain.
+extracted/
+*.db
+*.db-journal
+*.mp3
+
+# Local-only notes and settings
+CLAUDE.local.md
+*.local.*
+.claude/settings.local.json
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+.build/

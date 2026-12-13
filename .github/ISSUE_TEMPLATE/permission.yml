@@ -1,0 +1,16 @@
+name: Permission request
+description: Ask to modify, fork, or use files or assets from these mods (see LICENSE.md).
+labels: ["permission"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What you'd like to do
+      description: Which files or assets, and what for.
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where it would be published
+      description: A link, if there's one already.

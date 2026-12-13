@@ -1,0 +1,16 @@
+name: Idea or feedback
+description: A quality-of-life idea for Star Traders, or feedback on a mod.
+labels: ["idea"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea or feedback
+      description: What bugs you in the game today, or what you'd change in a mod, and why.
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How it could look
+      description: Optional. A sketch, a screenshot, or a few words.

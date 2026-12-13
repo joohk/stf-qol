@@ -4,7 +4,7 @@ Quality-of-life mods for **Star Traders: Frontiers**, made by a player for playe
 
 ## Status
 
-Nothing to install yet. The first mod being worked out is about **faction conflicts**: a war starting or ending is a single line in the event log today, easy to miss. The [Roadmap](Roadmap.md) tracks what's being researched and what turned out not to be possible in-game.
+Nothing to install yet. The first idea, making faction conflicts hard to miss with the game's own pop-ups, turned out not to be possible through the game's mod system. The [Roadmap](Roadmap.md) explains why, and what a mod can change.
 
 ## Pages
 

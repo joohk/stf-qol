@@ -6,9 +6,7 @@ Quality-of-life mods for **Star Traders: Frontiers**, made to run inside the gam
 
 ## Status
 
-Nothing to install yet. The first mod being worked out: **making faction conflicts hard to miss**. Today a war starting or ending is one line in the event log, easily lost. The question being researched is how far the game's own mod system can go, for example having the game announce a new conflict with one of its own story pop-ups. See the [Roadmap](docs/wiki/Roadmap.md).
-
-Some things can't be done in-game, because they're fixed in the game's code rather than its data: adding lines to the planet tooltip, or making the bottom-right event log scroll. The [FAQ](docs/wiki/FAQ.md) explains.
+Nothing to install yet. The first idea, making faction conflicts hard to miss with the game's own pop-ups, turned out not to be possible through the game's mod system, and neither are more planet tooltip lines or a scrollable event log: they all live in the game's code, not its data. The [Roadmap](docs/wiki/Roadmap.md) explains, and lists what a mod can change.
 
 ## Ideas and bugs
 
